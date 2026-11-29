@@ -14,6 +14,7 @@ from .ui_setup import SetupDialog
 
 THEMES = {'auto': Theme.AUTO, 'light': Theme.LIGHT, 'dark': Theme.DARK}
 QUALITY = ((16, 'q_high'), (18, 'q_good'), (22, 'q_compact'))
+FRAME_RATES = [25, 50, 30]
 
 
 def apply_theme(name: str) -> None:
@@ -61,6 +62,14 @@ class SettingsPage(QWidget):
         self.quality_combo.currentIndexChanged.connect(self._on_quality)
         layout.addWidget(setting_card(FIF.VIDEO, tr('quality'), tr('quality_desc'), self.quality_combo))
 
+        self.fps_combo = ComboBox()
+        for fps in FRAME_RATES:
+            self.fps_combo.addItem(tr(f'fps_{fps}'), userData=fps)
+        self.fps_combo.setCurrentIndex(FRAME_RATES.index(settings['capture_fps'])
+                                       if settings['capture_fps'] in FRAME_RATES else 0)
+        self.fps_combo.currentIndexChanged.connect(self._on_fps)
+        layout.addWidget(setting_card(FIF.SPEED_HIGH, tr('capture_fps'), tr('capture_fps_desc'), self.fps_combo))
+
         self.deinterlace_switch = SwitchButton()
         self.deinterlace_switch.setChecked(bool(settings['deinterlace']))
         self.deinterlace_switch.checkedChanged.connect(self._on_deinterlace)
@@ -103,6 +112,10 @@ class SettingsPage(QWidget):
 
     def _on_quality(self, index: int) -> None:
         self.settings['crf'] = int(self.quality_combo.itemData(index))
+        self._save()
+
+    def _on_fps(self, index: int) -> None:
+        self.settings['capture_fps'] = int(self.fps_combo.itemData(index))
         self._save()
 
     def _on_deinterlace(self, checked: bool) -> None:

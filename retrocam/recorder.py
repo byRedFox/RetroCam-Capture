@@ -25,7 +25,8 @@ class CaptureJob:
     audio: str | None                  # имя аудиоустройства DirectShow или None — без звука
     output: str                        # путь к .mkv
     size: tuple[int, int] | None = None
-    fps: int | None = None
+    fps: int | None = None             # частота, которую просим у адаптера
+    rate: int | None = None            # частота кадров в файле (фильтр fps) — остаётся и при повторе без -framerate
     deinterlace: bool = False
     crf: int = 18
     preset: str = 'veryfast'
@@ -43,9 +44,13 @@ def build_arguments(job: CaptureJob) -> list[str]:
         args += ['-audio_buffer_size', '50']  # мс: меньше задержка и рассинхрон звука
     args += ['-i', source]
 
-    # Кадры делятся на два потока: [rec] — в файл, [prev] — маленькой картинкой в программу
+    # Кадры делятся на два потока: [rec] — в файл, [prev] — маленькой картинкой в программу.
+    # fps=… в [rec]: драйвер USB Video DVR при любой частоте помечает поток как 60 кадров/с, хотя кадров
+    # приходит 25. Без выравнивания файл тоже помечен как 60, и плееры и «Улучшение» дублируют кадры
     record_filter = 'yadif=mode=send_frame,' if job.deinterlace else ''
-    graph = (f'[0:v]split=2[rv][pv];[rv]{record_filter}format=yuv420p[rec];'
+    if job.rate:
+        record_filter += f'fps={job.rate},'
+    graph = (f'[0:v]split=2[rv][pv];[rv]{record_filter}scale=out_range=tv,format=yuv420p[rec];'
              f'[pv]scale={PREVIEW_W}:{PREVIEW_H},format=rgb24[prev]')
     if job.audio:
         graph += ';[0:a]aresample=async=1[aud]'  # подтягивает звук, если адаптер «плывёт»
@@ -55,8 +60,8 @@ def build_arguments(job: CaptureJob) -> list[str]:
     if job.audio:
         args += ['-map', '[aud]', '-c:a', 'flac']
     args += ['-c:v', 'libx264', '-preset', job.preset, '-crf', str(job.crf), '-aspect', '4:3']
-    if not job.deinterlace:
-        args += ['-flags', '+ildct+ilme']  # сохраняем чересстрочность как есть
+    # Флаги чересстрочности (+ildct+ilme) не ставим: адаптеры вроде USB Video DVR отдают уже готовые
+    # кадры MJPEG 640×480, и с этими флагами файл ложно помечался чересстрочным
     args += ['-metadata', f'encoder={APP_NAME}', job.output]
 
     args += ['-map', '[prev]', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1']
@@ -167,7 +172,7 @@ class Recorder(QObject):
         # Некоторые адаптеры не принимают явный размер кадра — тогда пробуем ещё раз «как есть»
         if (job and not self._has_frames and not self._retried and (job.size or job.fps)
                 and 'Could not set video options' in full_log):
-            log.info('Адаптер не принял %s@%s — повтор без размера кадра', job.size, job.fps)
+            log.info('Адаптер не принял %s@%s — повтор без размера кадра, частота в файле %s', job.size, job.fps, job.rate)
             self._retried = True
             self._drop_process()
             self._launch(replace(job, size=None, fps=None))

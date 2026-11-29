@@ -2,6 +2,6 @@
 
 APP_NAME = 'RetroCam Capture'
 APP_ID = 'RetroCamCapture'
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 AUTHOR = 'Sergey Tsepa (byRedFox)'
 GITHUB_URL = 'https://github.com/byRedFox/RetroCam-Capture'

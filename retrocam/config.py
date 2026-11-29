@@ -54,9 +54,19 @@ DEFAULTS = {
     'audio_device': '',        # имя аудиоустройства; '-' — без звука
     'monitor_audio': True,     # слушать звук в просмотре
     'deinterlace': False,      # убирать «гребёнку» при записи (yadif)
+    'capture_fps': 25,         # кадров/с при записи: 25 и 50 — PAL (Европа), 30 — NTSC. Адаптер умеет 5–60
     'crf': 18,                 # качество H.264: меньше — лучше и больше файл
     'preset': 'veryfast',      # скорость кодирования x264
     'player_volume': 80,
+    # Улучшение записи
+    'enh_deinterlace': False,  # нужен только чересстрочным записям; USB Video DVR отдаёт готовые кадры
+    'enh_denoise': 'light',    # off | light | strong
+    'enh_crop': True,
+    'enh_upscale': True,
+    'enh_sharpen': False,
+    'enh_compare': True,       # исходник и результат рядом в одном ролике (…_compare.mkv)
+    'enh_ai': 'off',           # ИИ-увеличение Video2X: off | fast (×2) | max (×4)
+    'enh_encoder': '',         # '' — выбрать самому: NVENC, если есть, иначе процессор
 }
 
 

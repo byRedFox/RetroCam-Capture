@@ -42,6 +42,12 @@ def ffmpeg_path() -> str | None:
     return shutil.which('ffmpeg')
 
 
+def ffprobe_path(ffmpeg: str) -> str | None:
+    """ffprobe лежит рядом с ffmpeg и в нашей папке tools, и в сборках из PATH."""
+    sibling = Path(ffmpeg).with_name('ffprobe.exe')
+    return str(sibling) if sibling.is_file() else shutil.which('ffprobe')
+
+
 def is_adapter_id(text: str) -> bool:
     text = text.lower()
     return any(device_id in text for device_id in ADAPTER_IDS)
@@ -69,7 +75,7 @@ def download_ffmpeg(on_progress, is_cancelled) -> Path:
         try:
             with tempfile.TemporaryDirectory(prefix='retrocam-') as tmp:
                 archive = Path(tmp) / 'ffmpeg.zip'
-                _download(url, archive, on_progress, is_cancelled)
+                download_file(url, archive, on_progress, is_cancelled)
                 _extract(archive)
             if not (TOOLS_DIR / 'ffmpeg.exe').is_file():
                 raise RuntimeError('в архиве нет ffmpeg.exe')
@@ -83,7 +89,7 @@ def download_ffmpeg(on_progress, is_cancelled) -> Path:
     raise RuntimeError(str(last_error) if last_error else 'нет источников')
 
 
-def _download(url: str, target: Path, on_progress, is_cancelled) -> None:
+def download_file(url: str, target: Path, on_progress, is_cancelled) -> None:
     request = urllib.request.Request(url, headers={'User-Agent': f'{APP_ID}/{VERSION}'})
     with urllib.request.urlopen(request, timeout=60) as response, open(target, 'wb') as file:
         total = int(response.headers.get('Content-Length') or 0)

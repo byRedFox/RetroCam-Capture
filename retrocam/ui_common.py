@@ -37,8 +37,8 @@ class FrameView(QWidget):
         if self._image is None or self._image.height() == 0:
             return 4 / 3
         width, height = self._image.width(), self._image.height()
-        if (width, height) in ((720, 576), (720, 480), (704, 576), (704, 480)):
-            return 4 / 3  # SD-видео с прямоугольными пикселями
+        if (width, height) in ((720, 576), (720, 480), (704, 576), (704, 480), (704, 564)):
+            return 4 / 3  # SD-видео с прямоугольными пикселями (704×564 — после обрезки краёв)
         return width / height
 
     def paintEvent(self, _event) -> None:

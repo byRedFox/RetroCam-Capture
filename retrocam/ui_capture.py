@@ -31,7 +31,7 @@ def qt_device_id(device: QCameraDevice) -> str:
 
 
 def pick_format(device: QCameraDevice):
-    """Формат кадра поближе к PAL 720×576 и с наибольшей частотой кадров."""
+    """Формат кадра поближе к PAL 720×576. USB Video DVR умеет только MJPEG 640×480 — тогда он и будет."""
     best, best_key = None, None
     for fmt in device.videoFormats():
         size = fmt.resolution()
@@ -39,6 +39,17 @@ def pick_format(device: QCameraDevice):
         if best_key is None or key < best_key:
             best, best_key = fmt, key
     return best
+
+
+def capture_fps(fmt, wanted: int) -> int | None:
+    """Частота записи из настроек, если формат её допускает. Наибольшую не берём: адаптер разрешает
+    до 60 кадров/с, а камера PAL даёт 50 полей — на 60 по кадру бежит тёмная полоса."""
+    if fmt is None or fmt.maxFrameRate() <= 0:
+        return wanted or None
+    low, high = fmt.minFrameRate(), fmt.maxFrameRate()
+    if low - 0.01 <= wanted <= high + 0.01:
+        return wanted
+    return round(high)
 
 
 class DshowScan(QThread):
@@ -382,7 +393,7 @@ class CapturePage(QWidget):
 
         fmt = self._camera_format or pick_format(device)
         size = (fmt.resolution().width(), fmt.resolution().height()) if fmt is not None else None
-        fps = round(fmt.maxFrameRate()) if fmt is not None and fmt.maxFrameRate() > 0 else None
+        fps = capture_fps(fmt, int(self.settings['capture_fps']))
 
         folder = Path(self.settings['captures_dir'])
         try:
@@ -395,7 +406,7 @@ class CapturePage(QWidget):
             ffmpeg=ffmpeg,
             video=dshow_video.input_name if dshow_video else device.description(),
             audio=(dshow_audio.input_name if dshow_audio else audio_name) if audio_name else None,
-            output=str(output), size=size, fps=fps,
+            output=str(output), size=size, fps=fps, rate=fps or int(self.settings['capture_fps']),
             deinterlace=bool(self.settings['deinterlace']),
             crf=int(self.settings['crf']), preset=str(self.settings['preset']))
 

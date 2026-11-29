@@ -1,4 +1,4 @@
-"""Окно загрузки FFmpeg при первом запуске (и по кнопке в «Настройках»)."""
+"""Окно загрузки дополнений: FFmpeg при первом запуске (и по кнопке в «Настройках»), Video2X для ИИ-увеличения."""
 
 import logging
 
@@ -15,31 +15,34 @@ class DownloadThread(QThread):
     progressed = Signal(float, float)   # скачано МБ, всего МБ (0 — неизвестно)
     done = Signal(bool, str)
 
-    def __init__(self, parent=None):
+    def __init__(self, download, parent=None):
         super().__init__(parent)
+        self.download = download
         self.cancelled = False
 
     def run(self) -> None:
         try:
-            download_ffmpeg(self.progressed.emit, lambda: self.cancelled)
+            self.download(self.progressed.emit, lambda: self.cancelled)
             self.done.emit(True, '')
         except DownloadCancelled:
             self.done.emit(False, '')
         except Exception as error:  # noqa: BLE001
-            log.exception('FFmpeg не скачался')
+            log.exception('Загрузка не удалась')
             self.done.emit(False, str(error))
 
 
 class SetupDialog(MessageBoxBase):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, title: str = '', text: str = '', done_text: str = '', download=download_ffmpeg):
         super().__init__(parent)
         self.installed = False
+        self._download = download
+        self._done_text = done_text or tr('setup_done')
         self._thread: DownloadThread | None = None
 
-        self.viewLayout.addWidget(SubtitleLabel(tr('setup_title')))
-        text = BodyLabel(tr('setup_text'))
-        text.setWordWrap(True)
-        self.viewLayout.addWidget(text)
+        self.viewLayout.addWidget(SubtitleLabel(title or tr('setup_title')))
+        label = BodyLabel(text or tr('setup_text'))
+        label.setWordWrap(True)
+        self.viewLayout.addWidget(label)
         self.progress = ProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
@@ -55,7 +58,7 @@ class SetupDialog(MessageBoxBase):
         self.widget.setMinimumWidth(480)
 
     def validate(self) -> bool:
-        """«Скачать» не закрывает окно, пока FFmpeg не установлен; после — кнопка «Готово» закрывает."""
+        """«Скачать» не закрывает окно, пока загрузка не закончена; после — кнопка «Готово» закрывает."""
         if self.installed:
             return True
         if self._thread is None or not self._thread.isRunning():
@@ -67,7 +70,7 @@ class SetupDialog(MessageBoxBase):
         self.progress.show()
         self.progress.setValue(0)
         self.status.setText('')
-        self._thread = DownloadThread(self)
+        self._thread = DownloadThread(self._download, self)
         self._thread.progressed.connect(self._on_progress)
         self._thread.done.connect(self._on_done)
         self._thread.start()
@@ -84,7 +87,7 @@ class SetupDialog(MessageBoxBase):
         if ok:
             self.installed = True
             self.progress.setValue(100)
-            self.status.setText(tr('setup_done'))
+            self.status.setText(self._done_text)
             self.yesButton.setText(tr('setup_close'))
             self.cancelButton.hide()
         elif error:
