@@ -3,7 +3,9 @@
 Программа для оцифровки видеокассет с камеры или видеомагнитофона через USB-адаптер видеозахвата, в стиле Windows 11.
 Показывает картинку с камеры, пока на ней играет кассета, и записывает её в файл MKV (видео H.264, звук FLAC без потерь).
 
-> Статус: **первая версия, проверяется на настоящем адаптере и камере.** О найденных ошибках пишите в [Issues](https://github.com/byRedFox/RetroCam-Capture/issues).
+> Первая версия. Проверено на камере JVC GR-AX48E (VHS-C) с адаптером USB Video DVR: просмотр, звук и запись работают. О найденных ошибках пишите в [Issues](https://github.com/byRedFox/RetroCam-Capture/issues).
+
+**[Скачать последнюю версию](https://github.com/byRedFox/RetroCam-Capture/releases/latest)** — один файл `RetroCamCapture.exe`, установка не нужна.
 
 ## Какие кассеты подходят
 
@@ -63,6 +65,7 @@
 | `retrocam\ui_*.py`, `main_window.py` | Страницы и главное окно |
 | `RetroCamCapture.spec`, `build.bat` | Сборка `.exe` |
 | `version_info.txt` | Автор и версия в свойствах `.exe` |
+| `release-notes\` | Тексты релизов на GitHub |
 | `tools\ffmpeg\` | FFmpeg (скачивается сам, не попадает в git) |
 | `logs\` | Журнал программы и последней записи (создаётся сам, не попадает в git) |
 | `settings.json` | Настройки (создаётся сам, не попадает в git) |

@@ -24,6 +24,8 @@ DOWNLOAD_URLS = (
 # Адаптер «USB Video DVR» определяется в Windows как USB2.0 PC CAMERA, USB\VID_18EC&PID_5555&MI_00.
 # Сюда же можно дописывать другие проверенные адаптеры
 ADAPTER_IDS = ('vid_18ec&pid_5555',)
+# Звук того же адаптера Windows называет «Microphone (2- USB2.0 MIC)» — цифра в начале бывает разной
+ADAPTER_AUDIO_NAMES = ('usb2.0 mic',)
 
 CREATE_NO_WINDOW = 0x08000000  # чтобы при вызове ffmpeg не мелькало чёрное окно консоли
 
@@ -43,6 +45,11 @@ def ffmpeg_path() -> str | None:
 def is_adapter_id(text: str) -> bool:
     text = text.lower()
     return any(device_id in text for device_id in ADAPTER_IDS)
+
+
+def is_adapter_audio(name: str) -> bool:
+    name = name.lower()
+    return any(hint in name for hint in ADAPTER_AUDIO_NAMES)
 
 
 def instance_key(text: str) -> str:

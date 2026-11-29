@@ -14,7 +14,8 @@ from qfluentwidgets import (BodyLabel, CaptionLabel, CardWidget, ComboBox, Fluen
                             SubtitleLabel, SwitchButton, ToolButton)
 
 from .config import save_settings
-from .ffmpeg_tools import ffmpeg_path, is_adapter_id, list_dshow_devices, match_audio, match_video
+from .ffmpeg_tools import (ffmpeg_path, is_adapter_audio, is_adapter_id, list_dshow_devices, match_audio,
+                           match_video)
 from .i18n import tr
 from .recorder import CaptureJob, Recorder
 from .ui_common import FrameView, open_folder
@@ -194,13 +195,15 @@ class CapturePage(QWidget):
         self.audio_combo.clear()
         self.audio_combo.addItem(tr('no_audio'), userData=NO_AUDIO)
         for name in audio_names:
-            self.audio_combo.addItem(name, userData=name)
+            label = tr('adapter_mark', name=name) if is_adapter_audio(name) else name
+            self.audio_combo.addItem(label, userData=name)
         if saved_audio in audio_names or saved_audio == NO_AUDIO:
             target = saved_audio
         else:
-            # Звук адаптера Windows обычно называет «… (USB2.0 MIC)» или «USB Audio …».
-            # Чужой микрофон по умолчанию не берём — лучше без звука, чем запись с ноутбука
-            target = next((name for name in audio_names if 'usb' in name.lower()), NO_AUDIO)
+            # Сначала звук адаптера («… USB2.0 MIC»), потом любое USB-устройство.
+            # Чужой микрофон по умолчанию не берём — лучше без звука, чем запись с ноутбука или колонки
+            target = next((name for name in audio_names if is_adapter_audio(name)),
+                          next((name for name in audio_names if 'usb' in name.lower()), NO_AUDIO))
         self.audio_combo.setCurrentIndex(([NO_AUDIO] + audio_names).index(target))
         self.audio_combo.blockSignals(False)
         self._update_status()

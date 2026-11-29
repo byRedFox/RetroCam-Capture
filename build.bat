@@ -1,28 +1,20 @@
 @echo off
-chcp 65001 >nul
+rem RetroCam Capture - build RetroCamCapture.exe
+rem ASCII only and no labels: cmd.exe misreads UTF-8 and LF line endings in .bat files
 cd /d "%~dp0"
 
-rem Собираем в окружении проекта .venv; если его нет — создаём
-if not exist ".venv\Scripts\python.exe" (
-    echo === Создаю окружение .venv ===
-    py -3.14 -m venv .venv || python -m venv .venv || goto :error
-)
-set PY=.venv\Scripts\python.exe
+if not exist ".venv\Scripts\python.exe" echo === Creating .venv ===
+if not exist ".venv\Scripts\python.exe" py -3.14 -m venv .venv
+if not exist ".venv\Scripts\python.exe" python -m venv .venv
+if not exist ".venv\Scripts\python.exe" (echo ERROR: could not create .venv & pause & exit /b 1)
 
-echo === RetroCam Capture: установка зависимостей ===
-%PY% -m pip install --upgrade pip
-%PY% -m pip install --upgrade -r requirements.txt || goto :error
+echo === Installing dependencies ===
+".venv\Scripts\python.exe" -m pip install --upgrade pip
+".venv\Scripts\python.exe" -m pip install --upgrade -r requirements.txt || (echo ERROR: pip install failed & pause & exit /b 1)
 
-echo === Сборка RetroCamCapture.exe ===
-%PY% -m PyInstaller --noconfirm --clean RetroCamCapture.spec || goto :error
+echo === Building RetroCamCapture.exe ===
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean RetroCamCapture.spec || (echo ERROR: build failed, see messages above & pause & exit /b 1)
 
 echo.
-echo Готово: dist\RetroCamCapture.exe
+echo Done: dist\RetroCamCapture.exe
 pause
-exit /b 0
-
-:error
-echo.
-echo Сборка не удалась — смотрите сообщения выше.
-pause
-exit /b 1
