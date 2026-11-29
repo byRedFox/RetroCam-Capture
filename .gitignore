@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Сборка
+build/
+dist/
+
+# Создаётся программой при запуске
+tools/
+logs/
+settings.json
+settings.broken
+*.tmp
+.write_test
+
+# Записи с кассет
+*.mkv
+*.mp4
+*.avi

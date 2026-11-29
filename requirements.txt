@@ -1,0 +1,4 @@
+PySide6>=6.8
+PySide6-Fluent-Widgets>=1.7
+# Только для сборки .exe
+pyinstaller>=6.16
